@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#10b981">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<title>步行记录</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;touch-action:manipulation;-webkit-overflow-scrolling:touch}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f0fdf4;color:#1e293b;-webkit-font-smoothing:antialiased}
+button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+button:active{transform:scale(0.97)}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:480px;margin:0 auto}
+.header{flex-shrink:0;padding:16px 20px 8px}
+.header-top{display:flex;justify-content:space-between;align-items:baseline}
+.header h1{font-size:20px;font-weight:700;color:#065f46}
+.header .date{font-size:14px;color:#6b7280;margin-top:2px}
+.header-actions{display:flex;gap:12px;align-items:center}
+.icon-btn{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ecfdf5;color:#059669;font-size:18px;transition:background .15s}
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 4px;-webkit-overflow-scrolling:touch}
+.main::-webkit-scrollbar{width:0}
+.page{display:none;animation:fadeIn .25s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.hero-card{background:linear-gradient(135deg,#059669,#10b981);border-radius:20px;padding:24px 20px 20px;text-align:center;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
+.hero-card::before{content:'';position:absolute;top:-40%;right:-20%;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,0.06)}
+.hero-card::after{content:'';position:absolute;bottom:-30%;left:-15%;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,0.04)}
+.hero-steps{font-size:64px;font-weight:800;line-height:1;letter-spacing:-2px;position:relative;z-index:1}
+.hero-steps .unit{font-size:20px;font-weight:500;margin-left:4px}
+.hero-label{font-size:14px;opacity:.85;margin-top:4px;position:relative;z-index:1}
+.hero-sessions{font-size:13px;opacity:.7;margin-top:6px;position:relative;z-index:1}
+.control-area{padding:4px 0 16px;text-align:center}
+.btn-start,.btn-stop{display:inline-flex;align-items:center;gap:10px;padding:16px 48px;border-radius:50px;font-size:17px;font-weight:600;transition:all .2s;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.btn-start{background:#059669;color:#fff}
+.btn-stop{background:#ef4444;color:#fff}
+.btn-icon{font-size:20px}
+.session-status{display:none;background:#ecfdf5;border:2px solid #a7f3d0;border-radius:14px;padding:14px 16px;margin-bottom:14px;animation:slideDown .2s ease}
+.session-status.active{display:block}
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.session-status-row{display:flex;justify-content:space-between;align-items:center}
+.session-status-label{font-size:13px;font-weight:600;color:#047857}
+.session-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;margin-right:6px;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.session-status-steps{font-size:28px;font-weight:700;color:#065f46}
+.session-status-meta{font-size:12px;color:#6b7280;margin-top:4px}
+.section-title{font-size:15px;font-weight:600;color:#374151;margin:4px 0 10px;display:flex;align-items:center;gap:6px}
+.section-title .badge{background:#d1fae5;color:#047857;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;margin-left:auto}
+.session-list{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.session-item{background:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.session-info{flex:1;min-width:0}
+.session-time{font-size:15px;font-weight:600;color:#1e293b}
+.session-duration{font-size:12px;color:#6b7280;margin-top:2px}
+.session-steps{text-align:right;flex-shrink:0}
+.session-steps-num{font-size:20px;font-weight:700;color:#059669}
+.session-steps-label{font-size:11px;color:#9ca3af}
+.session-empty{padding:32px 16px;text-align:center;color:#9ca3af;font-size:14px}
+.history-day{background:#fff;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.history-day-header{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.history-day-date{font-size:15px;font-weight:600;color:#1e293b}
+.history-day-total{font-size:16px;font-weight:700;color:#059669}
+.history-day-sessions{padding:0 14px 4px;display:none}
+.history-day.expanded .history-day-sessions{display:block}
+.history-sub-item{padding:8px 0;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;font-size:13px}
+.history-sub-item:first-child{border-top:none}
+.history-sub-time{color:#6b7280}
+.history-sub-steps{font-weight:600;color:#047857}
+.history-none{padding:48px 16px;text-align:center;color:#9ca3af;font-size:14px}
+.expand-icon{font-size:12px;color:#9ca3af;transition:transform .2s}
+.history-day.expanded .expand-icon{transform:rotate(180deg)}
+.help-content{background:#fff;border-radius:12px;padding:16px;font-size:14px;line-height:1.7;color:#475569;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.help-content h3{font-size:15px;font-weight:600;color:#065f46;margin:16px 0 6px}
+.help-content h3:first-child{margin-top:0}
+.help-content p{margin-bottom:8px}
+.help-content ul{padding-left:18px;margin-bottom:8px}
+.help-content li{margin-bottom:4px}
+.help-tip{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px;color:#92400e}
+.help-range{display:flex;align-items:center;gap:8px;margin:8px 0}
+.help-range input[type=range]{flex:1;accent-color:#059669}
+.help-range span{font-size:13px;min-width:28px;text-align:center;font-weight:600;color:#059669}
+.tabbar{flex-shrink:0;display:flex;background:#fff;border-top:1px solid #e5e7eb;padding:4px 0 env(safe-area-inset-bottom,4px);border-radius:16px 16px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.04)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;color:#9ca3af}
+.tab.active{color:#059669}
+.tab-icon{font-size:20px;line-height:1}
+.no-sensor{display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:14px;text-align:center;font-size:13px;color:#991b1b;margin-bottom:14px}
+.no-sensor .icon{font-size:24px;margin-bottom:4px}
+.manual-counter{display:none;text-align:center;padding:16px 0}
+.manual-counter .count-btn{width:80px;height:80px;border-radius:50%;background:#059669;color:#fff;font-size:32px;font-weight:700;box-shadow:0 4px 14px rgba(5,150,105,.3)}
+.manual-counter .count-reset{font-size:13px;color:#6b7280;margin-top:8px;text-decoration:underline}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 20px;border-radius:10px;font-size:14px;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="header">
+<div class="header-top">
+<div><h1>步行记录</h1><div class="date" id="headerDate"></div></div>
+<div class="header-actions">
+<button class="icon-btn" onclick="deleteTodayData()" title="清除今日数据">🗑�?/button>
+<button class="icon-btn" onclick="exportData()" title="导出数据">📤</button>
+</div>
+</div>
+</header>
+<div class="main" id="mainContent">
+<div class="page active" id="pageToday">
+<div class="no-sensor" id="noSensor">
+<div class="icon">📱</div>
+<div>设备不支持加速度计或未授权权限�?br>请使用「手动计数」模式�?/div>
+<button class="btn-start" style="margin-top:10px;padding:10px 24px;font-size:14px" onclick="enableManualMode()">切换到手动模�?/button>
+</div>
+<div class="hero-card">
+<div class="hero-steps" id="totalStepsDisplay">0<span class="unit">�?/span></div>
+<div class="hero-label">今日总计</div>
+<div class="hero-sessions" id="totalSessionsLabel">0 次步�?/div>
+</div>
+<div class="session-status" id="sessionStatus">
+<div class="session-status-row">
+<div><span class="session-status-dot"></span><span class="session-status-label">正在步行�?/span></div>
+<div style="text-align:right"><div class="session-status-steps" id="liveSteps">0</div><div class="session-status-meta" id="liveTimer">00:00</div></div>
+</div>
+</div>
+<div class="control-area">
+<button class="btn-start" id="btnStart" onclick="startSession()"><span class="btn-icon">🚶</span> 开始步�?/button>
+<button class="btn-stop" id="btnStop" onclick="stopSession()" style="display:none"><span class="btn-icon">�?/span> 结束步行</button>
+</div>
+<div class="manual-counter" id="manualCounter">
+<button class="count-btn" id="manualCountBtn" onclick="manualStep()">+1</button>
+<div style="margin-top:10px;font-size:28px;font-weight:700;color:#065f46" id="manualCountDisplay">0</div>
+<div style="font-size:12px;color:#9ca3af">手动计数</div>
+<button class="count-reset" onclick="resetManualCount()">重置</button>
+</div>
+<div class="section-title">📋 今日记录<span class="badge" id="sessionCountBadge">0</span></div>
+<div class="session-list" id="todayList"></div>
+</div>
+<div class="page" id="pageHistory">
+<div class="section-title" style="margin-top:0">📊 历史记录</div>
+<div id="historyList"></div>
+</div>
+<div class="page" id="pageHelp">
+<div class="help-content">
+<h3>🦶 如何使用</h3>
+<p>1. 点击「开始步行」按钮开始记录一次步行�?/p>
+<p>2. 将手机拿在手中或放在口袋中正常行走�?/p>
+<p>3. 步行结束后点击「结束步行」保存记录�?/p>
+<p>4. 每次步行独立记录，可在「今日记录」中查看�?/p>
+<h3>⚙️ 灵敏度调�?/h3>
+<p>如果步数检测偏多或偏少，可以调节检测灵敏度�?/p>
+<div class="help-range"><span>�?/span><input type="range" id="sensitivitySlider" min="0.4" max="2.0" step="0.1" value="1.0"><span id="sensitivityLabel">1.0</span></div>
+<div class="help-tip">💡 <strong>提示�?/strong>步数检测基于加速度传感器，不同手机和放置位置会有差异。建议先试走几步，调整到合适的灵敏度�?br><br>如果设备不支持自动计步，可以切换到手动模式，每次走一步点一次�?/div>
+<h3>💾 数据说明</h3>
+<p>所有数据仅保存在本地浏览器中，不会上传到任何服务器。清除浏览器数据会丢失记录，建议定期导出备份�?/p>
+<h3>📱 添加到主屏幕</h3>
+<p>�?Safari (iPhone)：点击分享按�?→「添加到主屏幕�?/p>
+<p>�?Chrome (Android)：点击菜�?→「添加到主屏幕�?/p>
+</div>
+</div>
+</div>
+<nav class="tabbar">
+<button class="tab active" data-tab="today" onclick="switchTab('today')"><span class="tab-icon">🚶</span> 今日</button>
+<button class="tab" data-tab="history" onclick="switchTab('history')"><span class="tab-icon">📊</span> 历史</button>
+<button class="tab" data-tab="help" onclick="switchTab('help')"><span class="tab-icon">ℹ️</span> 帮助</button>
+</nav>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const STORAGE_KEY='pedometer_data';
+function loadAllData(){try{const r=localStorage.getItem(STORAGE_KEY);return r?JSON.parse(r):{sessions:{}}}catch{return{sessions:{}}}}
+function saveAllData(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d))}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function getTodaySessions(d){return d.sessions[todayKey()]||[]}
+function addSession(d,s){const k=todayKey();if(!d.sessions[k])d.sessions[k]=[];d.sessions[k].push(s);saveAllData(d)}
+function getSessionsForDate(d,ds){return d.sessions[ds]||[]}
+function getAllDates(d){return Object.keys(d.sessions).sort((a,b)=>b.localeCompare(a))}
+function clearTodayData(){const d=loadAllData();delete d.sessions[todayKey()];saveAllData(d);renderAll()}
+function deleteTodayData(){if(!confirm('确定清除今日所有步行记录？此操作不可撤销�?))return;clearTodayData();showToast('已清除今日数�?)}
+let pedometer={active:false,stepCount:0,lastStepTime:0,gravity:{x:0,y:0,z:0},alpha:0.8,threshold:1.0,minInterval:250,handler:null,dataReceived:false,checkTimer:null};
+function updateSensitivity(v){pedometer.threshold=parseFloat(v);document.getElementById('sensitivityLabel').textContent=v}
+function checkSensorSupport(){return'DeviceMotionEvent'in window}
+async function requestPermissionAndStart(){
+if(pedometer.active)return;
+if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+try{const s=await DeviceMotionEvent.requestPermission();if(s!=='granted'){showNoSensor(true);return}}catch{showNoSensor(true);return}}
+if(!checkSensorSupport()){showNoSensor(true);return}
+startPedometer()}
+function startPedometer(){
+pedometer.stepCount=0;pedometer.lastStepTime=0;pedometer.gravity={x:0,y:0,z:0};pedometer.active=true;pedometer.dataReceived=false;
+pedometer.checkTimer=setTimeout(function(){if(!pedometer.dataReceived&&sessionActive&&!isManualMode){document.getElementById("noSensor").style.display="block";showToast("?? δ��⵽���������ݣ������ֶ�ģʽ")}},3000);
+pedometer.handler=function(e){
+const a=e.accelerationIncludingGravity;if(!a)return;pedometer.dataReceived=true;if(pedometer.checkTimer){clearTimeout(pedometer.checkTimer);pedometer.checkTimer=null}
+pedometer.gravity.x=pedometer.alpha*pedometer.gravity.x+(1-pedometer.alpha)*a.x;
+pedometer.gravity.y=pedometer.alpha*pedometer.gravity.y+(1-pedometer.alpha)*a.y;
+pedometer.gravity.z=pedometer.alpha*pedometer.gravity.z+(1-pedometer.alpha)*a.z;
+const lx=a.x-pedometer.gravity.x,ly=a.y-pedometer.gravity.y,lz=a.z-pedometer.gravity.z;
+const mag=Math.sqrt(lx*lx+ly*ly+lz*lz);
+const n=Date.now();
+if(mag>pedometer.threshold&&(n-pedometer.lastStepTime)>pedometer.minInterval){
+pedometer.stepCount++;pedometer.lastStepTime=n;updateLiveDisplay()}};
+window.addEventListener('devicemotion',pedometer.handler,{passive:true})}
+function stopPedometer(){if(pedometer.checkTimer){clearTimeout(pedometer.checkTimer);pedometer.checkTimer=null}if(pedometer.handler){window.removeEventListener("devicemotion",pedometer.handler);pedometer.handler=null}pedometer.active=false}if(pedometer.handler){window.removeEventListener("devicemotion",pedometer.handler);pedometer.handler=null}pedometer.active=false}
+function showNoSensor(s){document.getElementById('noSensor').style.display=s?'block':'none'}
+let isManualMode=false,manualCount=0;
+function enableManualMode(){isManualMode=true;document.getElementById('noSensor').style.display='none';document.getElementById('manualCounter').style.display='block';showToast('已切换为手动计数模式')}
+function manualStep(){if(!sessionActive){showToast('请先点击「开始步行�?);return}manualCount++;document.getElementById('manualCountDisplay').textContent=manualCount;updateLiveDisplay()}
+function resetManualCount(){manualCount=0;document.getElementById('manualCountDisplay').textContent='0'}
+let sessionActive=false,sessionStartTime=null,sessionSteps=0,liveTimerInterval=null;
+function calcDuration(t){return Math.floor((Date.now()-t)/1000)}
+function formatDuration(s){const m=Math.floor(s/60),s2=s%60;return String(m).padStart(2,'0')+':'+String(s2).padStart(2,'0')}
+function formatTime(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function getLiveSteps(){return isManualMode?manualCount:pedometer.stepCount}
+function updateLiveDisplay(){const s=getLiveSteps();document.getElementById('liveSteps').textContent=s;if(sessionStartTime)document.getElementById('liveTimer').textContent=formatDuration(calcDuration(sessionStartTime))}
+function startSession(){
+if(sessionActive)return;isManualMode=false;manualCount=0;document.getElementById('manualCounter').style.display='none';document.getElementById('noSensor').style.display='none';
+if(!isManualMode&&checkSensorSupport()){requestPermissionAndStart().catch(()=>{})}else if(!isManualMode&&!checkSensorSupport()){showNoSensor(true);return}
+sessionActive=true;sessionStartTime=Date.now();sessionSteps=0;manualCount=0;document.getElementById('manualCountDisplay').textContent='0';
+document.getElementById('btnStart').style.display='none';document.getElementById('btnStop').style.display='inline-flex';document.getElementById('sessionStatus').classList.add('active');
+document.getElementById('liveSteps').textContent='0';document.getElementById('liveTimer').textContent='00:00';
+if(liveTimerInterval)clearInterval(liveTimerInterval);liveTimerInterval=setInterval(updateLiveDisplay,1000);
+showToast('🚶 开始步�?)}
+function stopSession(){
+if(!sessionActive)return;
+stopPedometer();if(liveTimerInterval){clearInterval(liveTimerInterval);liveTimerInterval=null}
+const et=Date.now(),steps=getLiveSteps(),dur=Math.floor((et-sessionStartTime)/1000);
+if(steps>0){const ses={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startTime:sessionStartTime,endTime:et,steps:steps,duration:dur};const d=loadAllData();addSession(d,ses);showToast('�?记录保存�?+steps+' �?)}else{showToast('未检测到步数，未保存')}
+sessionActive=false;sessionStartTime=null;manualCount=0;
+document.getElementById('btnStart').style.display='inline-flex';document.getElementById('btnStop').style.display='none';document.getElementById('sessionStatus').classList.remove('active');
+renderAll()}
+function renderAll(){renderHeader();renderToday();renderHistory()}
+function renderHeader(){const n=new Date(),w=['�?,'一','�?,'�?,'�?,'�?,'�?];document.getElementById('headerDate').textContent=n.getFullYear()+'�?+(n.getMonth()+1)+'�?+n.getDate()+'�?星期'+w[n.getDay()]}
+function renderToday(){
+const d=loadAllData(),s=getTodaySessions(d),t=s.reduce((a,b)=>a+b.steps,0);
+document.getElementById('totalStepsDisplay').innerHTML=t+'<span class="unit">�?/span>';
+document.getElementById('totalSessionsLabel').textContent=s.length+' 次步�?;
+document.getElementById('sessionCountBadge').textContent=s.length;
+const el=document.getElementById('todayList');
+if(s.length===0){el.innerHTML='<div class="session-empty">今天还没有步行记�?br>点击上方按钮开始吧 🚶</div>';return}
+el.innerHTML=[...s].reverse().map(function(x){
+const dur=formatDuration(x.duration),t2=formatTime(x.startTime),spm=x.duration>60?Math.round(x.steps/(x.duration/60)):x.steps;
+return'<div class="session-item"><div class="session-info"><div class="session-time">'+t2+' 出发</div><div class="session-duration">�?'+dur+' | 📏 '+spm+' �?�?/div></div><div class="session-steps"><div class="session-steps-num">'+x.steps+'</div><div class="session-steps-label">�?/div></div></div>'}).join('')}
+function renderHistory(){
+const d=loadAllData(),dates=getAllDates(d),el=document.getElementById('historyList');
+if(dates.length===0){el.innerHTML='<div class="history-none">暂无历史数据</div>';return}
+el.innerHTML=dates.map(function(ds){
+const ss=getSessionsForDate(d,ds),tot=ss.reduce((a,b)=>a+b.steps,0),cnt=ss.length;
+const p=ds.split('-'),dd=new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2])),wk=['�?,'一','�?,'�?,'�?,'�?,'�?];
+const sub=ss.map(function(x){return'<div class="history-sub-item"><span class="history-sub-time">'+formatTime(x.startTime)+' · '+formatDuration(x.duration)+'</span><span class="history-sub-steps">'+x.steps+' �?/span></div>'}).join('');
+return'<div class="history-day" onclick="this.classList.toggle(\'expanded\')"><div class="history-day-header"><div><div class="history-day-date">'+p[1]+'�?+p[2]+'�?星期'+wk[dd.getDay()]+'</div><div style="font-size:12px;color:#6b7280;margin-top:2px">'+cnt+' 次步�?/div></div><div style="display:flex;align-items:center;gap:8px"><span class="history-day-total">'+tot+' �?/span><span class="expand-icon">�?/span></div></div><div class="history-day-sessions">'+sub+'</div></div>'}).join('')}
+function switchTab(t){
+document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+document.querySelectorAll('.tab').forEach(function(p){p.classList.remove('active')});
+document.getElementById('page'+t.charAt(0).toUpperCase()+t.slice(1)).classList.add('active');
+document.querySelector('.tab[data-tab="'+t+'"]').classList.add('active');
+if(t==='history')renderHistory();if(t==='help')document.getElementById('sensitivitySlider').value=pedometer.threshold}
+function exportData(){const d=loadAllData(),blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='步行记录_'+todayKey()+'.json';a.click();URL.revokeObjectURL(url);showToast('📤 数据已导�?)}
+let toastTimer=null;
+function showToast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show')},2200)}
+document.getElementById('sensitivitySlider').addEventListener('input',function(){updateSensitivity(this.value)});
+if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+(function init(){renderAll();document.addEventListener('visibilitychange',function(){if(!document.hidden)renderAll()})})();
+</script>
+</body>
+</html>
+
+
