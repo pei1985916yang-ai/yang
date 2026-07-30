@@ -1,0 +1,93 @@
+{
+  "pipelineName": "AI电影制作管线",
+  "version": "1.0.0",
+  "stages": [
+    {
+      "stage": 1,
+      "name": "概念与策划",
+      "lead": "01_制片人",
+      "participants": ["02_导演", "03_编剧"],
+      "description": "项目立项、创意方向确定、核心团队对齐",
+      "deliverables": ["项目brief", "创意方向文档", "预算时间表"]
+    },
+    {
+      "stage": 2,
+      "name": "剧本开发",
+      "lead": "03_编剧",
+      "participants": ["02_导演", "01_制片人"],
+      "description": "剧本创作、人物设定、对白打磨",
+      "deliverables": ["剧本终稿", "人物小传", "场景列表"]
+    },
+    {
+      "stage": 3,
+      "name": "视觉开发",
+      "lead": "04_概念设计师",
+      "participants": ["02_导演", "06_角色设计师", "07_场景设计师"],
+      "description": "视觉方向定调、概念图、风格参考",
+      "deliverables": ["视觉风格指南", "概念图集", "角色设定稿", "场景设定稿"]
+    },
+    {
+      "stage": 4,
+      "name": "分镜设计",
+      "lead": "05_分镜师",
+      "participants": ["02_导演", "04_概念设计师"],
+      "description": "镜头语言设计、分镜板绘制",
+      "deliverables": ["分镜板", "镜头列表", "动态预览(animatic)"]
+    },
+    {
+      "stage": 5,
+      "name": "AI生成制作",
+      "lead": "08_AI视频生成师",
+      "participants": ["06_角色设计师", "07_场景设计师", "02_导演"],
+      "description": "各镜头AI视频生成、质量控制",
+      "deliverables": ["原始视频片段", "生成日志", "质量评分表"]
+    },
+    {
+      "stage": 6,
+      "name": "音频制作",
+      "lead": "10_音频设计师",
+      "participants": ["02_导演", "01_制片人"],
+      "description": "配音、音效、配乐录制与制作",
+      "deliverables": ["配音文件", "音效库", "配乐文件", "混音工程"]
+    },
+    {
+      "stage": 7,
+      "name": "后期剪辑",
+      "lead": "09_剪辑师",
+      "participants": ["11_特效合成师", "02_导演"],
+      "description": "画面剪辑、节奏控制、粗剪到精剪",
+      "deliverables": ["粗剪版", "精剪版", "定剪版"]
+    },
+    {
+      "stage": 8,
+      "name": "特效合成与调色",
+      "lead": "11_特效合成师",
+      "participants": ["09_剪辑师", "02_导演"],
+      "description": "视觉特效、合成、调色、最终输出",
+      "deliverables": ["特效镜头", "调色参考", "最终成片"]
+    },
+    {
+      "stage": 9,
+      "name": "终审与交付",
+      "lead": "01_制片人",
+      "participants": ["02_导演", "09_剪辑师", "10_音频设计师", "11_特效合成师"],
+      "description": "全片终审、修改、交付物准备",
+      "deliverables": ["成片母版", "交付包", "项目总结"]
+    }
+  ],
+  "qualityGates": [
+    {"atStage": 2, "gate": "剧本审计", "reviewers": ["00_品质总监", "01_制片人", "02_导演"]},
+    {"atStage": 3, "gate": "视觉方向定稿", "reviewers": ["00_品质总监", "02_导演"]},
+    {"atStage": 4, "gate": "分镜确认", "reviewers": ["00_品质总监", "02_导演", "08_AI视频生成师"]},
+    {"atStage": 6, "gate": "音频审计", "reviewers": ["00_品质总监", "02_导演"]},
+    {"atStage": 7, "gate": "精剪确认", "reviewers": ["00_品质总监", "02_导演"]},
+    {"atStage": 8, "gate": "画面终审", "reviewers": ["00_品质总监", "02_导演"]},
+    {"atStage": 9, "gate": "终审签字", "reviewers": ["00_品质总监", "01_制片人", "02_导演"]}
+ ],
+ "handoffProtocol": {
+   "upstream": "当前阶段完成后，lead将交付物提交至下游stage lead",
+    "review": "每个quality gate需品质总监签字确认后方可进入下一阶段",
+    "revision": "返工由发起stage的lead负责，完成后重新提交review",
+    "override": "品质总监有一票否决权，制片人或导演无权绕过"
+  }
+}
